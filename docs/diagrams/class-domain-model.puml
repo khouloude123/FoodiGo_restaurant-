@@ -1,0 +1,335 @@
+@startuml
+title FoodiGo — Shared domain class diagram
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty methods
+
+class User {
+  firstName: String
+  lastName: String
+  email: String
+  phone: String
+  role: UserRole
+  status: AccountStatus
+}
+
+class UserAddress <<embedded>> {
+  label: String
+  street: String
+  city: String
+  zip: String
+  phone: String
+  coordinates: GeoPoint
+}
+
+class RestaurantAddress <<embedded>> {
+  street: String
+  city: String
+  zip: String
+  coordinates: GeoPoint
+}
+
+class DeliveryAddress <<embedded>> {
+  street: String
+  city: String
+  zip: String
+  phone: String
+}
+
+class Restaurant {
+  name: String
+  slug: String
+  address: RestaurantAddress
+  status: RestaurantStatus
+  isOpen: Boolean
+  rating: Number
+  deliveryFee: Number
+}
+
+class Category {
+  name: String
+  order: Number
+}
+
+class Product {
+  name: String
+  description: String
+  price: Number
+  isAvailable: Boolean
+}
+
+class Order {
+  orderNumber: String
+  status: OrderStatus
+  driverStatus: DriverStatus
+  subtotal: Number
+  deliveryFee: Number
+  total: Number
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
+  deliveryAddress: DeliveryAddress
+  statusHistory: OrderStatusEntry[]
+  driverStatusHistory: DriverStatusEntry[]
+}
+
+class OrderItem <<embedded>> {
+  productId: ObjectId
+  name: String
+  price: Number
+  quantity: Number
+}
+
+class OrderStatusEntry <<embedded>> {
+  status: OrderStatus
+  changedAt: Date
+  note: String
+}
+
+class DriverStatusEntry <<embedded>> {
+  status: DriverStatus
+  changedAt: Date
+  note: String
+}
+
+class Driver {
+  status: AccountStatus
+  isOnline: Boolean
+  isAvailable: Boolean
+  vehicleType: VehicleType
+  currentLocation: GeoPoint
+}
+
+class DriverOffer {
+  status: OfferStatus
+  round: Number
+  offeredAt: Date
+  expiresAt: Date
+  respondedAt: Date
+  distanceMeters: Number
+}
+
+class Notification {
+  type: NotificationType
+  title: String
+  message: String
+  isRead: Boolean
+  data: Map
+}
+
+class Payment {
+  provider: String
+  amount: Number
+  status: PaymentRecordStatus
+  paymentUrl: String
+  verifiedAt: Date
+}
+
+class Favorite {
+  createdAt: Date
+}
+
+class Review {
+  rating: Number
+  comment: String
+}
+
+class Promotion {
+  code: String
+  discountType: String
+  discountValue: Number
+  minOrderAmount: Number
+  startDate: Date
+  endDate: Date
+  isActive: Boolean
+}
+
+class Wallet {
+  balance: Number
+  totalEarned: Number
+}
+
+class WalletTransaction <<embedded>> {
+  type: String
+  amount: Number
+  description: String
+  status: String
+}
+
+class Commission {
+  grossSubtotal: Number
+  rate: Number
+  amount: Number
+  restaurantEarnings: Number
+  settledAt: Date
+}
+
+class RechargeRequest {
+  amount: Number
+  status: String
+  paymentReference: String
+  decidedAt: Date
+}
+
+class PlatformSettings {
+  platformName: String
+  supportEmail: String
+  commissionRate: Number
+}
+
+class GeoPoint <<value object>> {
+  lat: Number
+  lng: Number
+}
+
+enum UserRole {
+  client
+  restaurant_owner
+  delivery_driver
+  super_admin
+}
+
+enum AccountStatus {
+  active
+  blocked
+  pending
+}
+
+enum RestaurantStatus {
+  pending
+  active
+  inactive
+  blocked
+}
+
+enum VehicleType {
+  moto
+  scooter
+  bike
+  car
+}
+
+enum OfferStatus {
+  offered
+  accepted
+  rejected
+  timed_out
+  unavailable
+}
+
+enum OrderStatus {
+  pending
+  accepted
+  preparing
+  ready
+  assigned_to_delivery
+  picked_up
+  on_the_way
+  delivered
+  rejected
+  cancelled
+}
+
+enum DriverStatus {
+  available
+  accepted
+  picked_up
+  on_the_way
+  delivered
+  cancelled
+}
+
+enum PaymentMethod {
+  cash_on_delivery
+  online
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  failed
+  refunded
+}
+
+enum PaymentRecordStatus {
+  processing
+  pending
+  paid
+  failed
+}
+
+enum NotificationType {
+  restaurant_pending
+  new_order
+  order_accepted
+  order_rejected
+  order_ready
+  driver_offer
+  driver_assigned
+  no_driver_available
+  order_picked_up
+  order_on_the_way
+  order_delivered
+  wallet_recharge_request
+  wallet_recharge_approved
+  wallet_recharge_rejected
+  admin_message
+}
+
+User "1" *-- "0..*" UserAddress : saved addresses
+User "1" -- "0..*" Restaurant : owns
+Restaurant "1" *-- "1" RestaurantAddress
+User "1" -- "0..*" Order : client
+Order "1" *-- "1" DeliveryAddress
+Restaurant "1" -- "0..*" Order : receives
+Driver "0..1" <-- "0..*" Order : assigned driver
+Order "1" *-- "1..*" OrderItem : items
+Order "1" *-- "0..*" OrderStatusEntry
+Order "1" *-- "0..*" DriverStatusEntry
+Product "1" <-- "0..*" OrderItem : product snapshot
+Restaurant "1" -- "0..*" Category
+Restaurant "1" -- "0..*" Product
+Category "1" -- "0..*" Product
+Restaurant "1" -- "0..*" Promotion
+Order "1" -- "0..*" DriverOffer
+Driver "1" -- "0..*" DriverOffer
+User "1" -- "0..*" Notification : recipient
+Order "1" -- "0..1" Payment
+User "1" -- "0..*" Favorite : client
+Restaurant "1" -- "0..*" Favorite
+Order "1" -- "0..1" Review
+User "1" -- "0..*" Review : client
+Restaurant "1" -- "0..*" Review
+Restaurant "1" -- "1" Wallet
+Wallet "1" *-- "0..*" WalletTransaction
+Order "1" -- "0..1" Commission
+Restaurant "1" -- "0..*" Commission
+Restaurant "1" -- "0..*" RechargeRequest
+User "1" -- "0..*" RechargeRequest : owner
+Restaurant "1" *-- RestaurantAddress : address
+Driver "1" *-- GeoPoint : current location
+User --> UserRole
+User --> AccountStatus
+Restaurant --> RestaurantStatus
+Driver --> VehicleType
+DriverOffer --> OfferStatus
+Notification --> NotificationType
+Payment --> PaymentRecordStatus
+Order --> OrderStatus
+Order --> DriverStatus
+Order --> PaymentMethod
+Order --> PaymentStatus
+
+note right of User
+  Client, restaurant owner, driver
+  and super admin are User roles.
+  Driver is an additional profile
+  for delivery_driver users.
+end note
+
+note bottom of PlatformSettings
+  One platform-level settings document.
+  UserAddress, RestaurantAddress,
+  DeliveryAddress, WalletTransaction,
+  and OrderItem are embedded subdocuments.
+end note
+@enduml

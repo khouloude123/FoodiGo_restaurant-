@@ -1,0 +1,457 @@
+﻿{
+  "info": {
+    "name": "FoodiGo API",
+    "description": "Collection complete FoodiGo - tous les endpoints avec tests automatiques.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('success=true', () => pm.expect(pm.response.json().success).to.eql(true));"
+              ] }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 - Auth",
+      "item": [
+        {
+          "name": "Login Admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "const json = pm.response.json();",
+                "pm.environment.set('adminToken', json.data.token);"
+              ] }
+            }
+          ]
+        },
+        {
+          "name": "Login Owner",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "const json = pm.response.json();",
+                "pm.environment.set('ownerToken', json.data.token);"
+              ] }
+            }
+          ]
+        },
+        {
+          "name": "Login Client",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{clientEmail}}\",\n  \"password\": \"{{clientPassword}}\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "const json = pm.response.json();",
+                "pm.environment.set('clientToken', json.data.token);"
+              ] }
+            }
+          ]
+        },
+        {
+          "name": "Login Driver",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{driverEmail}}\",\n  \"password\": \"{{driverPassword}}\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "const json = pm.response.json();",
+                "pm.environment.set('driverToken', json.data.token);"
+              ] }
+            }
+          ]
+        },
+        {
+          "name": "Me (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('role super_admin', () => pm.expect(pm.response.json().data.user.role).to.eql('super_admin'));"
+              ] }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Owner - Restaurants",
+      "item": [
+        {
+          "name": "Mes restaurants",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/owner/restaurants"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "const list = pm.response.json().data.restaurants;",
+                "if (list.length > 0) pm.environment.set('restoId', list[0]._id);"
+              ] }
+            }
+          ]
+        },
+        {
+          "name": "Creer restaurant",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Resto Postman\",\n  \"description\": \"Cree via Postman\",\n  \"phone\": \"71000000\",\n  \"address\": { \"street\": \"1 rue Test\", \"city\": \"Tunis\" },\n  \"deliveryFee\": 5\n}" },
+            "url": "{{baseUrl}}/owner/restaurants"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [
+                "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                "const json = pm.response.json();",
+                "pm.environment.set('restoId', json.data.restaurant._id);"
+              ] }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Admin - Restaurants",
+      "item": [
+        {
+          "name": "Liste restaurants pending",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/restaurants/pending"
+          },
+          "event": [
+            { "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }
+          ]
+        },
+        {
+          "name": "Approuver restaurant",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/restaurants/{{restoId}}/approve"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('status=active', () => pm.expect(pm.response.json().data.restaurant.status).to.eql('active'));"
+              ] }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Owner - Menu",
+      "item": [
+        {
+          "name": "Ouvrir restaurant",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/owner/restaurants/{{restoId}}/toggle-open"
+          }
+        },
+        {
+          "name": "Creer categorie",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman Cat\",\n  \"order\": 1\n}" },
+            "url": "{{baseUrl}}/owner/restaurants/{{restoId}}/categories"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [
+                "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                "pm.environment.set('categoryId', pm.response.json().data.category._id);"
+              ] }
+            }
+          ]
+        },
+        {
+          "name": "Creer produit",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Produit Postman\",\n  \"description\": \"Test\",\n  \"price\": 15,\n  \"category\": \"{{categoryId}}\"\n}" },
+            "url": "{{baseUrl}}/owner/restaurants/{{restoId}}/products"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [
+                "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                "pm.environment.set('productId', pm.response.json().data.product._id);"
+              ] }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Client - Menu public",
+      "item": [
+        {
+          "name": "Menu public",
+          "request": { "method": "GET", "url": "{{baseUrl}}/client/restaurants/{{restoId}}/menu" },
+          "event": [
+            { "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Client - Commandes",
+      "item": [
+        {
+          "name": "Creer commande",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{clientToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"restaurant\": \"{{restoId}}\",\n  \"items\": [{ \"product\": \"{{productId}}\", \"quantity\": 2 }],\n  \"deliveryAddress\": { \"street\": \"5 rue Test\", \"city\": \"Tunis\", \"phone\": \"0600000000\" }\n}" },
+            "url": "{{baseUrl}}/client/orders"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [
+                "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                "pm.environment.set('orderId', pm.response.json().data.order._id);"
+              ] }
+            }
+          ]
+        },
+        {
+          "name": "Historique client",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{clientToken}}" }],
+            "url": "{{baseUrl}}/client/orders"
+          },
+          "event": [
+            { "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 - Owner - Cycle commande",
+      "item": [
+        {
+          "name": "Accept",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/owner/orders/{{orderId}}/accept"
+          },
+          "event": [
+            { "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }
+          ]
+        },
+        {
+          "name": "Preparing",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/owner/orders/{{orderId}}/preparing"
+          }
+        },
+        {
+          "name": "Ready",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/owner/orders/{{orderId}}/ready"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Admin - Livreurs",
+      "item": [
+        {
+          "name": "Liste livreurs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/drivers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "const drivers = pm.response.json().data.drivers;",
+                "if (drivers.length > 0) pm.environment.set('driverProfileId', drivers[0]._id);"
+              ] }
+            }
+          ]
+        },
+        {
+          "name": "Assigner livreur",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"driverId\": \"{{driverProfileId}}\"\n}" },
+            "url": "{{baseUrl}}/admin/orders/{{orderId}}/assign"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('assigned_to_delivery', () => pm.expect(pm.response.json().data.order.status).to.eql('assigned_to_delivery'));"
+              ] }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 - Driver - Livraison",
+      "item": [
+        {
+          "name": "Mes livraisons",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driverToken}}" }],
+            "url": "{{baseUrl}}/driver/deliveries"
+          },
+          "event": [
+            { "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }
+          ]
+        },
+        {
+          "name": "Pick up",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driverToken}}" }],
+            "url": "{{baseUrl}}/driver/deliveries/{{orderId}}/pick-up"
+          }
+        },
+        {
+          "name": "On the way",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driverToken}}" }],
+            "url": "{{baseUrl}}/driver/deliveries/{{orderId}}/on-the-way"
+          }
+        },
+        {
+          "name": "Delivered",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{driverToken}}" }],
+            "url": "{{baseUrl}}/driver/deliveries/{{orderId}}/delivered"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('status=delivered', () => pm.expect(pm.response.json().data.order.status).to.eql('delivered'));",
+                "pm.test('payment paid', () => pm.expect(pm.response.json().data.order.paymentStatus).to.eql('paid'));"
+              ] }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10 - Notifications",
+      "item": [
+        {
+          "name": "Notifs client",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{clientToken}}" }],
+            "url": "{{baseUrl}}/notifications"
+          },
+          "event": [
+            { "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }
+          ]
+        },
+        {
+          "name": "Tout marquer lu",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{clientToken}}" }],
+            "url": "{{baseUrl}}/notifications/read-all"
+          }
+        }
+      ]
+    }
+  ]
+}

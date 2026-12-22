@@ -1,0 +1,89 @@
+@startuml
+title FoodiGo — Order, dispatch and delivery sequence
+autonumber
+hide footbox
+
+actor Client
+participant "Client Mobile" as ClientApp
+participant "FoodiGo API" as API
+database MongoDB as DB
+participant "Restaurant Dashboard" as RestaurantApp
+actor "Restaurant owner" as Owner
+participant "Dispatch service" as Dispatch
+participant "Notification service" as Notifications
+participant "Delivery Mobile" as DriverApp
+actor "Delivery driver" as Driver
+participant Paymee
+
+Client -> ClientApp: Confirm cart and delivery address
+ClientApp -> API: POST /client/orders
+API -> DB: Validate products and create order\nstatus=pending
+API -> Notifications: new_order
+Notifications -> DB: Save owner/admin notifications
+API --> ClientApp: order created
+
+Owner -> RestaurantApp: Accept the order
+RestaurantApp -> API: PATCH /owner/orders/{id}/accept
+API -> DB: status=accepted
+
+alt COD or online payment already paid
+  API -> Dispatch: process dispatchable orders
+else Online payment is still pending
+  Client -> ClientApp: Start Paymee checkout
+  ClientApp -> API: Create checkout
+  API -> Paymee: Create payment session
+  Paymee --> API: Payment URL / token
+  API --> ClientApp: Payment URL
+  Client -> Paymee: Complete payment
+  Paymee -> API: Webhook / payment verification
+  API -> DB: paymentStatus=paid
+  API -> Dispatch: Periodic dispatch retry
+end
+
+Dispatch -> DB: Find accepted, eligible order\nand online available driver
+alt No available driver
+  Dispatch -> Notifications: no_driver_available
+  Notifications -> DB: Save owner/admin notice
+  Dispatch -> DB: Schedule retry
+else Driver available
+  Dispatch -> DB: Reserve driver and create DriverOffer\nwith expiry
+  Dispatch -> Notifications: driver_offer
+  Notifications -> DB: Save driver notification
+  DriverApp -> API: GET /driver/missions/available\n(polls periodically)
+  API -> DB: Read active offer for this driver
+  API --> DriverApp: Mission details
+  Driver -> DriverApp: Accept mission
+  DriverApp -> API: POST /driver/missions/{id}/accept
+  API -> DB: Set order.driver and driverStatus=accepted
+  API -> DB: Set DriverOffer.status=accepted
+  API -> Notifications: driver_offer_accepted
+  Notifications -> DB: Save client confirmation
+end
+
+Owner -> RestaurantApp: Start preparation
+RestaurantApp -> API: PATCH /owner/orders/{id}/preparing
+API -> DB: status=preparing
+Owner -> RestaurantApp: Mark order ready
+RestaurantApp -> API: PATCH /owner/orders/{id}/ready
+API -> DB: status=ready
+API -> Notifications: order_ready
+Notifications -> DB: Save driver notification
+
+Driver -> DriverApp: Confirm pickup at restaurant
+DriverApp -> API: PATCH /driver/deliveries/{id}/pick-up
+API -> DB: If ready, append assigned_to_delivery to history\nthen set status/driverStatus=picked_up
+Driver -> DriverApp: Start delivery
+DriverApp -> API: PATCH /driver/deliveries/{id}/on-the-way
+API -> DB: status=on_the_way
+Driver -> DriverApp: Confirm handoff to client
+DriverApp -> API: PATCH /driver/deliveries/{id}/delivered
+API -> DB: status=delivered\nand driver becomes available
+API -> DB: Settle commission / restaurant earnings
+API -> Notifications: order_delivered
+Notifications -> DB: Save client and owner notifications
+ClientApp -> API: GET /client/orders/{id}
+API --> ClientApp: Delivered order status
+Client -> ClientApp: Submit review (optional)
+ClientApp -> API: POST review
+API -> DB: Save review and update restaurant rating
+@enduml

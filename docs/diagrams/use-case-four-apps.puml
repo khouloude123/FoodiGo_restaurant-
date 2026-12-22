@@ -1,0 +1,107 @@
+@startuml
+title FoodiGo — Use cases across the four applications
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle awesome
+
+actor Client
+actor "Restaurant owner" as Owner
+actor "Delivery driver" as Driver
+actor "Super admin" as Admin
+actor Paymee
+
+rectangle "Client Mobile (Flutter)" {
+  usecase "Create account / sign in" as C_Auth
+  usecase "Browse restaurants\nand menus" as C_Browse
+  usecase "Search and filter\nrestaurants / dishes" as C_Search
+  usecase "Manage favorites" as C_Favorites
+  usecase "Place and cancel\norders" as C_Order
+  usecase "Choose payment\n(COD / online)" as C_Payment
+  usecase "Track order" as C_Track
+  usecase "Manage profile\nand addresses" as C_Profile
+  usecase "Read notifications" as C_Notifications
+  usecase "Review a delivered order" as C_Review
+  usecase "Get help" as C_Help
+}
+
+rectangle "Delivery Mobile (Flutter)" {
+  usecase "Sign in" as D_Auth
+  usecase "Go online / offline\nand share location" as D_Availability
+  usecase "View available missions" as D_Missions
+  usecase "Accept / reject\na mission offer" as D_Respond
+  usecase "Update delivery progress\n(pick up / en route / delivered)" as D_Progress
+  usecase "View delivery history" as D_History
+  usecase "Read mission notifications" as D_Notifications
+}
+
+rectangle "Restaurant Dashboard (Web)" {
+  usecase "Sign in" as R_Auth
+  usecase "Manage restaurant profile,\nhours and open state" as R_Profile
+  usecase "Manage categories\nand products" as R_Menu
+  usecase "Accept / reject orders" as R_Decide
+  usecase "Mark order preparing\nand ready" as R_Prepare
+  usecase "Manage promotions" as R_Promotions
+  usecase "Manage wallet\nand recharge requests" as R_Wallet
+  usecase "Read reviews\nand notifications" as R_Engagement
+}
+
+rectangle "Admin Dashboard (Web)" {
+  usecase "Sign in and view statistics" as A_Auth
+  usecase "Approve / manage\nrestaurants" as A_Restaurants
+  usecase "Manage clients\nand delivery drivers" as A_Users
+  usecase "Monitor orders\nand assign a driver" as A_Orders
+  usecase "Manage platform settings" as A_Settings
+  usecase "Review payments,\ncommissions and transactions" as A_Finance
+  usecase "Decide recharge requests\nand send notifications" as A_Operations
+  usecase "Handle customer claims" as A_Claims
+}
+
+Client --> C_Auth
+Client --> C_Browse
+Client --> C_Search
+Client --> C_Favorites
+Client --> C_Order
+Client --> C_Payment
+Client --> C_Track
+Client --> C_Profile
+Client --> C_Notifications
+Client --> C_Review
+Client --> C_Help
+Paymee --> C_Payment
+
+Driver --> D_Auth
+Driver --> D_Availability
+Driver --> D_Missions
+Driver --> D_Respond
+Driver --> D_Progress
+Driver --> D_History
+Driver --> D_Notifications
+
+Owner --> R_Auth
+Owner --> R_Profile
+Owner --> R_Menu
+Owner --> R_Decide
+Owner --> R_Prepare
+Owner --> R_Promotions
+Owner --> R_Wallet
+Owner --> R_Engagement
+
+Admin --> A_Auth
+Admin --> A_Restaurants
+Admin --> A_Users
+Admin --> A_Orders
+Admin --> A_Settings
+Admin --> A_Finance
+Admin --> A_Operations
+Admin --> A_Claims
+
+C_Order ..> C_Payment : <<include>>
+D_Respond ..> D_Missions : <<include>>
+R_Prepare ..> R_Decide : follows
+
+note bottom
+  The four front ends use the shared FoodiGo API.
+  COD = cash on delivery. Online payment uses Paymee.
+end note
+@enduml

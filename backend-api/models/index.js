@@ -1,0 +1,16 @@
+module.exports = {
+  User: require('./User'),
+  Restaurant: require('./Restaurant'),
+  Category: require('./Category'),
+  Product: require('./Product'),
+  Order: require('./Order'),
+  Driver: require('./Driver'),
+  Favorite: require('./Favorite'),
+  Notification: require('./Notification'),
+  Wallet: require('./Wallet'),
+  Promotion: require('./Promotion'),
+  PlatformSettings: require('./PlatformSettings'),
+  Commission: require('./Commission'),
+  Payment: require('./Payment'),
+  RechargeRequest: require('./RechargeRequest'),
+};
